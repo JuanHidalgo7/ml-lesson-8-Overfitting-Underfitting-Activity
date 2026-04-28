@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overfitting vs Underfitting Activity</title>
+
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f4f6fb;
+      margin: 0;
+      padding: 25px;
+      color: #253047;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 8px;
+      color: #1f2a44;
+    }
+
+    .intro {
+      max-width: 900px;
+      margin: 0 auto 20px auto;
+      text-align: center;
+      line-height: 1.5;
+      color: #4b5563;
+    }
+
+    .top-panel {
+      max-width: 1000px;
+      margin: 0 auto 20px auto;
+      background: white;
+      padding: 18px;
+      border-radius: 12px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+    }
+
+    .score {
+      font-weight: bold;
+      color: #1f2a44;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .reset-btn {
+      display: block;
+      margin: 0 auto;
+      background: #495057;
+      color: white;
+      border: none;
+      padding: 10px 22px;
+      border-radius: 8px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .reset-btn:hover {
+      background: #343a40;
+    }
+
+    .game-container {
+      display: flex;
+      gap: 20px;
+      max-width: 1200px;
+      margin: auto;
+      flex-wrap: wrap;
+    }
+
+    .source-column {
+      flex: 1;
+      min-width: 280px;
+    }
+
+    .target-column {
+      flex: 2;
+      display: flex;
+      gap: 15px;
+      min-width: 600px;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      background: white;
+      padding: 15px;
+      margin-bottom: 12px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      cursor: grab;
+      border-left: 6px solid #0d6efd;
+      transition: 0.2s;
+      line-height: 1.4;
+    }
+
+    .card:active {
+      cursor: grabbing;
+      transform: scale(1.02);
+    }
+
+    .card.correct {
+      border-left-color: #28a745;
+      background: #e9fbe7;
+      cursor: default;
+    }
+
+    .card.wrong {
+      border-left-color: #dc3545;
+      animation: shake 0.45s;
+    }
+
+    .zone {
+      flex: 1;
+      min-width: 230px;
+      background: #e9ecef;
+      border: 2px dashed #adb5bd;
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 430px;
+    }
+
+    .zone h3 {
+      text-align: center;
+      margin-top: 0;
+      color: #343a40;
+    }
+
+    .zone small {
+      color: #6c757d;
+      font-weight: normal;
+    }
+
+    .zone.drag-over {
+      background: #dbeafe;
+      border-color: #0d6efd;
+    }
+
+    .justification {
+      display: none;
+      margin-top: 8px;
+      font-size: 0.88em;
+      color: #444;
+      font-style: italic;
+    }
+
+    .complete-message {
+      display: none;
+      max-width: 900px;
+      margin: 25px auto 0 auto;
+      background: #e9fbe7;
+      border-left: 6px solid #28a745;
+      padding: 15px;
+      border-radius: 10px;
+      line-height: 1.5;
+    }
+
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+      100% { transform: translateX(0); }
+    }
+
+    @media (max-width: 850px) {
+      .target-column {
+        min-width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Lesson 8 Activity: Overfitting, Underfitting, or Good Fit?</h1>
+
+  <p class="intro">
+    Drag each model behavior to the correct category. This activity helps you recognize
+    when a model is memorizing the training data, when it is too simple, or when it is
+    learning useful patterns that can work on new data.
+  </p>
+
+  <div class="top-panel">
+    <div class="score" id="score">Correct answers: 0 / 9</div>
+    <button class="reset-btn" onclick="resetGame()">↻ Reset Activity</button>
+  </div>
+
+  <div class="game-container">
+    <div class="source-column" id="source"></div>
+
+    <div class="target-column">
+      <div class="zone" id="overfitting" ondrop="drop(event)" ondragover="allowDrop(event)">
+        <h3>Overfitting<br><small>Memorizes training data</small></h3>
+      </div>
+
+      <div class="zone" id="underfitting" ondrop="drop(event)" ondragover="allowDrop(event)">
+        <h3>Underfitting<br><small>Too simple to learn the pattern</small></h3>
+      </div>
+
+      <div class="zone" id="goodfit" ondrop="drop(event)" ondragover="allowDrop(event)">
+        <h3>Good Fit<br><small>Learns useful general patterns</small></h3>
+      </div>
+    </div>
+  </div>
+
+  <div class="complete-message" id="completeMessage">
+    <strong>Great work!</strong> You classified all model behaviors correctly.
+    Remember: a useful model should not only perform well during training. It should also
+    generalize well to new examples.
+  </div>
+
+  <script>
+    const scenarios = [
+      {
+        id: 1,
+        text: "A spam detector gets 99% accuracy on training emails but performs poorly on new emails.",
+        type: "overfitting",
+        justification: "Correct! This is overfitting because the model performs very well on training data but fails on new data."
+      },
+      {
+        id: 2,
+        text: "A model classifies every long email as spam and every short email as not spam.",
+        type: "underfitting",
+        justification: "Correct! This rule is too simple and cannot capture the real pattern."
+      },
+      {
+        id: 3,
+        text: "A model performs reasonably well on both training data and testing data.",
+        type: "goodfit",
+        justification: "Correct! This suggests the model learned a useful pattern that generalizes."
+      },
+      {
+        id: 4,
+        text: "The model depends too strongly on one word, such as FREE, to classify spam.",
+        type: "overfitting",
+        justification: "Correct! The model is reacting too strongly to a specific detail from the training data."
+      },
+      {
+        id: 5,
+        text: "The model makes many mistakes on both training data and testing data.",
+        type: "underfitting",
+        justification: "Correct! Poor performance on both sets is a common sign of underfitting."
+      },
+      {
+        id: 6,
+        text: "The model learns several useful signals, such as keywords, sender behavior, and message structure.",
+        type: "goodfit",
+        justification: "Correct! A good model uses multiple useful patterns instead of depending on one weak rule."
+      },
+      {
+        id: 7,
+        text: "The model memorizes exact examples from the training set instead of learning general rules.",
+        type: "overfitting",
+        justification: "Correct! Memorization instead of generalization is the main idea behind overfitting."
+      },
+      {
+        id: 8,
+        text: "The model is so basic that it cannot separate spam and normal emails correctly.",
+        type: "underfitting",
+        justification: "Correct! The model is too simple to represent the real difference between classes."
+      },
+      {
+        id: 9,
+        text: "The model may make some mistakes, but it performs consistently on new examples.",
+        type: "goodfit",
+        justification: "Correct! A good fit does not mean perfect. It means the model works reliably on unseen data."
+      }
+    ];
+
+    const sourceDiv = document.getElementById("source");
+    const scoreDiv = document.getElementById("score");
+    const completeMessage = document.getElementById("completeMessage");
+
+    let correctCount = 0;
+
+    initGame();
+
+    function initGame() {
+      correctCount = 0;
+      updateScore();
+      completeMessage.style.display = "none";
+
+      scenarios.sort(() => Math.random() - 0.5);
+
+      scenarios.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.draggable = true;
+        card.id = "card-" + item.id;
+        card.setAttribute("data-type", item.type);
+
+        card.innerHTML = `
+          <strong>${item.text}</strong>
+          <div class="justification">${item.justification}</div>
+        `;
+
+        card.addEventListener("dragstart", drag);
+        sourceDiv.appendChild(card);
+      });
+    }
+
+    function resetGame() {
+      document.querySelectorAll(".card").forEach(card => card.remove());
+      initGame();
+    }
+
+    function allowDrop(event) {
+      event.preventDefault();
+      event.currentTarget.classList.add("drag-over");
+    }
+
+    document.querySelectorAll(".zone").forEach(zone => {
+      zone.addEventListener("dragleave", () => {
+        zone.classList.remove("drag-over");
+      });
+    });
+
+    function drag(event) {
+      event.dataTransfer.setData("text", event.target.id);
+    }
+
+    function drop(event) {
+      event.preventDefault();
+      event.currentTarget.classList.remove("drag-over");
+
+      const cardId = event.dataTransfer.getData("text");
+      const card = document.getElementById(cardId);
+      const dropZoneId = event.currentTarget.id;
+      const cardType = card.getAttribute("data-type");
+
+      if (cardType === dropZoneId) {
+        event.currentTarget.appendChild(card);
+        card.classList.add("correct");
+        card.classList.remove("wrong");
+        card.draggable = false;
+        card.querySelector(".justification").style.display = "block";
+
+        correctCount++;
+        updateScore();
+
+        if (correctCount === scenarios.length) {
+          completeMessage.style.display = "block";
+        }
+      } else {
+        card.classList.add("wrong");
+        setTimeout(() => card.classList.remove("wrong"), 500);
+      }
+    }
+
+    function updateScore() {
+      scoreDiv.textContent = `Correct answers: ${correctCount} / ${scenarios.length}`;
+    }
+  </script>
+
+</body>
+</html>
